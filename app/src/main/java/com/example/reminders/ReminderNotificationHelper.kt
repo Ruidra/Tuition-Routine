@@ -124,7 +124,7 @@ object ReminderNotificationHelper {
             }
             val dismissPending = PendingIntent.getBroadcast(
                 context,
-                notifId * 31 + 1,
+                notificationIdFor("dismiss|$alarmKey"),
                 dismissIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
@@ -140,7 +140,7 @@ object ReminderNotificationHelper {
             }
             val snoozePending = PendingIntent.getBroadcast(
                 context,
-                notifId * 31 + 2,
+                notificationIdFor("snooze|$alarmKey"),
                 snoozeIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )

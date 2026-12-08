@@ -3,6 +3,7 @@ package com.example
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color as AndroidColor
 import android.net.Uri
 import android.os.Build
@@ -68,9 +69,15 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private var createDocumentLauncher = registerForActivityResult(
-        ActivityResultContracts.CreateDocument("*/*")
-    ) { uri ->
+    private val createJsonDocumentLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri -> handleCreateDocumentResult(uri) }
+
+    private val createIcsDocumentLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("text/calendar")
+    ) { uri -> handleCreateDocumentResult(uri) }
+
+    private fun handleCreateDocumentResult(uri: Uri?) {
         val content = pendingSaveContent
         val fileName = pendingSaveFileName
         pendingSaveContent = null
@@ -147,10 +154,21 @@ class MainActivity : ComponentActivity() {
         super.onPause()
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        webView?.evaluateJavascript("window.__onSystemThemeChanged && window.__onSystemThemeChanged()", null)
+    }
+
     override fun onDestroy() {
         pendingFileCallback?.onReceiveValue(null)
         pendingFileCallback = null
-        webView?.destroy()
+        pendingSaveContent = null
+        webView?.let { wv ->
+            wv.stopLoading()
+            wv.removeJavascriptInterface("AndroidBridge")
+            (wv.parent as? ViewGroup)?.removeView(wv)
+            wv.destroy()
+        }
         webView = null
         super.onDestroy()
     }
@@ -210,10 +228,14 @@ class MainActivity : ComponentActivity() {
                 WebAppBridge(
                     activity = this@MainActivity,
                     onThemeChange = { dark -> applySystemBarTheme(dark) },
-                    onSaveFileRequested = { fileName, _, content ->
+                    onSaveFileRequested = { fileName, mimeType, content ->
                         pendingSaveFileName = fileName
                         pendingSaveContent = content
-                        createDocumentLauncher.launch(fileName)
+                        if (mimeType.contains("calendar", ignoreCase = true) || fileName.endsWith(".ics", ignoreCase = true)) {
+                            createIcsDocumentLauncher.launch(fileName)
+                        } else {
+                            createJsonDocumentLauncher.launch(fileName)
+                        }
                     },
                     onRequestNotificationPerm = {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

@@ -44,8 +44,10 @@ class WebAppBridge(
 
     @JavascriptInterface
     fun saveFile(fileName: String, mimeType: String, content: String) {
+        val safeName = fileName.substringAfterLast('/').substringAfterLast('\\')
+            .ifBlank { "tuition-routine-export" }
         activity.runOnUiThread {
-            onSaveFileRequested(fileName, mimeType, content)
+            onSaveFileRequested(safeName, mimeType, content)
         }
     }
 
@@ -129,6 +131,9 @@ class WebAppBridge(
         startMillis: Double,
         endMillis: Double
     ) {
+        if (ReminderDataStore.isFired(appContext, alarmKey)) {
+            return
+        }
         val st = startMillis.toLong()
         val en = endMillis.toLong()
         ReminderDataStore.markFired(appContext, alarmKey)
