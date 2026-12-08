@@ -1,0 +1,6 @@
+{
+  "name": "Tuition Routine",
+  "description": "Offline tuition class routine, exam, homework, teacher, fee, and reminder manager.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
